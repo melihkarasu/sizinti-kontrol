@@ -1,3 +1,24 @@
+/* Standalone Runtime Shim (sizinti-kontrol) — zero-backend, zero-login, localStorage-only via VibeRuntime */
+window.__VIBE_STANDALONE__ = true;
+window.__VIBE_APP_ID__ = "sizinti-kontrol";
+if (typeof window.isLoggedIn !== 'function') window.isLoggedIn = function () { return false; };
+if (typeof window.getCurrentUser !== 'function') window.getCurrentUser = function () { return null; };
+if (typeof window.syncAppUserData !== 'function') window.syncAppUserData = async function () { return null; };
+if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async function (aid, k, v) {
+  return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
+};
+
+
+const SVG_ICONS = {
+  SEARCH: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  SPINNER: '<svg class="w-4 h-4 inline-block shrink-0 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>',
+  SHIELD_WAIT: '<svg class="w-7 h-7 text-mistral-stone shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  SHIELD_SCAN: '<svg class="w-7 h-7 text-amber-600 shrink-0 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  SHIELD_DANGER: '<svg class="w-7 h-7 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  SHIELD_SAFE: '<svg class="w-7 h-7 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+  SHIELD_ERROR: '<svg class="w-7 h-7 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+};
+
 function safeCopyToClipboard(text, msg) {
   if (window.copyToClipboard) {
     window.copyToClipboard(text, msg);
@@ -5,7 +26,7 @@ function safeCopyToClipboard(text, msg) {
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      if (window.showToast) window.showToast('✓ ' + (msg || 'Panoya kopyalandı!'));
+      if (window.showToast) window.showToast('' + (msg || 'Panoya kopyalandı!'));
     }).catch(() => fallbackExecCopy(text, msg));
   } else {
     fallbackExecCopy(text, msg);
@@ -20,7 +41,7 @@ function fallbackExecCopy(text, msg) {
   ta.select();
   try {
     document.execCommand('copy');
-    if (window.showToast) window.showToast('✓ ' + (msg || 'Panoya kopyalandı!'));
+    if (window.showToast) window.showToast('' + (msg || 'Panoya kopyalandı!'));
   } catch(e) {
     if (window.showToast) window.showToast('Kopyalama başarısız');
   }
@@ -149,11 +170,11 @@ let checkDebounceTimer = null;
           // Buton ve Kartı Yükleme Durumuna Al (DESIGN.md açık kehribar statü)
           btn.disabled = true;
           btn.classList.add('opacity-80', 'cursor-not-allowed');
-          btnIcon.innerText = '⏳';
+          btnIcon.innerHTML = SVG_ICONS.SPINNER;
           btnText.innerText = '10+ Milyar Şifre Taranıyor...';
 
           card.className = 'p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-start gap-4 transition shadow-sm';
-          icon.innerText = '🔍';
+          icon.innerHTML = SVG_ICONS.SHIELD_SCAN;
           title.innerText = 'k-Anonymity Sızıntı Taraması Yürütülüyor...';
           title.className = 'font-bold text-sm text-amber-950';
           desc.innerText = 'HaveIBeenPwned API V3 protokolü gereğince şifreniz hiçbir yere iletilmeden tarayıcınızda taranıyor.';
@@ -175,13 +196,20 @@ let checkDebounceTimer = null;
             document.getElementById('prefix-preview').innerText = `${prefix} (Yalnızca bu 5 karakter sorgulanır)`;
 
             // 2. Adım: HIBP Range API Sorgusu (Çift Kademeli Güvenli & Yedekli Bağlantı)
-            // Standalone: Doğrudan HIBP k-Anonymity API (CORS-açık, şifrenin yalnızca SHA-1 öneki gönderilir)
             let text = '';
-            const directRes = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-              headers: { 'Add-Padding': 'true' }
-            });
-            if (!directRes.ok) throw new Error('Sızıntı doğrulama servisine erişilemedi');
-            text = await directRes.text();
+            try {
+              const res = await fetch(`/api/security/pwned-range?prefix=${prefix}`);
+              if (!res.ok) throw new Error('Proxy hatası: ' + res.status);
+              text = await res.text();
+            } catch(proxyErr) {
+              // Failover (Yedekli Hat): Sunucu proxy'si 502 veya timeout verirse doğrudan HIBP genel açık API'sini sorgula
+              console.warn('Dahili proxy yanıt vermedi, doğrudan HIBP k-Anonymity API sorgulanıyor...', proxyErr);
+              const directRes = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+                headers: { 'Add-Padding': 'true' }
+              });
+              if (!directRes.ok) throw new Error('Sızıntı doğrulama servisine erişilemedi');
+              text = await directRes.text();
+            }
 
             // 3. Adım: Yerel Eşleştirme (Kalan 35 Karakter)
             const lines = text.split('\n');
@@ -203,7 +231,7 @@ let checkDebounceTimer = null;
             renderBreachResult(matchCount);
           } catch(err) {
             card.className = 'p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 flex items-start gap-4 transition shadow-sm';
-            icon.innerText = '⚠️';
+            icon.innerHTML = SVG_ICONS.SHIELD_ERROR;
             title.innerText = 'Tarama Sırasında Hata Oluştu';
             title.className = 'font-bold text-sm text-rose-950';
             desc.innerText = 'Sızıntı servisine erişilemedi: ' + err.message;
@@ -211,7 +239,7 @@ let checkDebounceTimer = null;
           } finally {
             btn.disabled = false;
             btn.classList.remove('opacity-80', 'cursor-not-allowed');
-            btnIcon.innerText = '🔍';
+            btnIcon.innerHTML = SVG_ICONS.SEARCH;
             btnText.innerText = 'Sızıntıyı Kontrol Et';
           }
         }
@@ -243,19 +271,19 @@ let checkDebounceTimer = null;
           if (score < 40) {
             meter.style.backgroundColor = '#ef4444';
             label.innerText = 'Zayıf / Tehlikeli';
-            label.className = 'font-bold text-red-400';
+            label.className = 'font-bold text-rose-700';
           } else if (score < 70) {
             meter.style.backgroundColor = '#f59e0b';
             label.innerText = 'Orta Düzey';
-            label.className = 'font-bold text-amber-400';
+            label.className = 'font-bold text-amber-700';
           } else if (score < 90) {
             meter.style.backgroundColor = '#10b981';
             label.innerText = 'Güçlü';
-            label.className = 'font-bold text-emerald-400';
+            label.className = 'font-bold text-emerald-700';
           } else {
             meter.style.backgroundColor = '#06b6d4';
             label.innerText = 'Kırılamaz / Mükemmel';
-            label.className = 'font-bold text-cyan-400';
+            label.className = 'font-bold text-teal-700';
           }
         }
 
@@ -266,10 +294,8 @@ let checkDebounceTimer = null;
             const prefix = hash.substring(0, 5);
             const suffix = hash.substring(5);
 
-            // Standalone: Doğrudan HIBP k-Anonymity API (CORS-açık)
-            const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-              headers: { 'Add-Padding': 'true' }
-            });
+            // Sunucu üzerinden güvenli proxy isteği (prefix doğrulamalı)
+            const res = await fetch(`/api/security/pwned-range?prefix=${prefix}`);
             const text = await res.text();
 
             const lines = text.split('\n');
@@ -300,17 +326,17 @@ let checkDebounceTimer = null;
 
           if (count > 0) {
             card.className = 'p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 flex items-start gap-4 transition shadow-md';
-            icon.innerText = '⚠️';
+            icon.innerHTML = SVG_ICONS.SHIELD_DANGER;
             title.innerText = 'TEHLİKE: Şifreniz Sızdırılmış!';
             title.className = 'font-black text-sm text-rose-950 flex items-center gap-1.5';
             desc.innerText = 'Bu şifre geçmişteki büyük şirket veri sızıntılarında hackerların eline geçmiştir. Saldırganlar bu şifreyi sözlük saldırılarında (credential stuffing) otomatik denerler.';
             desc.className = 'text-xs text-rose-900 mt-1 leading-relaxed font-medium';
             stats.classList.remove('hidden');
             stats.className = 'mt-2.5 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-900 border border-rose-300 font-mono font-bold text-xs inline-block';
-            stats.innerText = `🚨 Toplam İfşa Sayısı: ${count.toLocaleString('tr-TR')} kez`;
+            stats.innerText = `Toplam İfşa Sayısı: ${count.toLocaleString('tr-TR')} kez`;
           } else {
             card.className = 'p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-start gap-4 transition shadow-md';
-            icon.innerText = '✅';
+            icon.innerHTML = SVG_ICONS.SHIELD_SAFE;
             title.innerText = 'Harika! Sızıntılarda Bulunamadı';
             title.className = 'font-black text-sm text-emerald-950';
             desc.innerText = 'Bu şifre bilinen hiçbir veri sızıntısında yer almıyor. Güvenle kullanabilirsiniz.';
@@ -330,7 +356,7 @@ let checkDebounceTimer = null;
 
           const card = document.getElementById('breach-result-card');
           card.className = 'p-5 rounded-2xl bg-mistral-cream-light border border-mistral-beige-deep flex items-start gap-4 transition shadow-sm';
-          document.getElementById('breach-icon').innerText = '🛡️';
+          document.getElementById('breach-icon').innerHTML = SVG_ICONS.SHIELD_WAIT;
           document.getElementById('breach-title').innerText = 'Sızıntı Taraması Bekleniyor';
           document.getElementById('breach-title').className = 'font-bold text-sm text-mistral-ink';
           const desc = document.getElementById('breach-desc');
@@ -383,9 +409,7 @@ let checkDebounceTimer = null;
         function copyGeneratedPassword() {
           const pwd = document.getElementById('gen-password-display').innerText.trim();
           if (!pwd || pwd.includes('bekleniyor')) return;
-          navigator.clipboard.writeText(pwd).then(() => {
-            showToast('✓ Üretilen güçlü parola panoya kopyalandı!');
-          });
+          safeCopyToClipboard(pwd, 'Üretilen güçlü parola panoya kopyalandı!');
         }
 
         function showToast(msg) {
@@ -395,6 +419,22 @@ let checkDebounceTimer = null;
           setTimeout(() => toast.classList.add('hidden'), 3500);
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        function initSizintiApp() {
           generateSecurePassword();
-        });
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initSizintiApp);
+        } else {
+          initSizintiApp();
+        }
+
+
+// HTML event handlerları ve Cloudflare uyumluluğu için global window atamaları
+window.runBreachCheck = runBreachCheck;
+window.analyzePasswordStrengthOnly = analyzePasswordStrengthOnly;
+window.testSamplePassword = testSamplePassword;
+window.togglePasswordVisibility = togglePasswordVisibility;
+window.generateSecurePassword = generateSecurePassword;
+window.copyGeneratedPassword = copyGeneratedPassword;
+window.safeCopyToClipboard = safeCopyToClipboard;
