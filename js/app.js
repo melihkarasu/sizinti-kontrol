@@ -9,7 +9,18 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
 };
 
 
+// XSS Prevention: HTML escape utility
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 const SVG_ICONS = {
+
   SEARCH: '<svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
   SPINNER: '<svg class="w-4 h-4 inline-block shrink-0 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>',
   SHIELD_WAIT: '<svg class="w-7 h-7 text-mistral-stone shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
@@ -51,6 +62,8 @@ function fallbackExecCopy(text, msg) {
 let checkDebounceTimer = null;
 
         // 1. SHA-1 Hash Hesaplama (Hibrit: Secure Context için Web Crypto API, Düz HTTP / IP için Saf JS Motoru)
+        // NOT: SHA-1 kullanımı HIBP k-Anonymity protokolü gerektirir (ilk 5 karakter prefix sorgusu)
+        // HIBP API (api.pwnedpasswords.com/range/{prefix}) SHA-1 tabanlı k-anonymity kullanır
         async function sha1(str) {
           if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
             try {

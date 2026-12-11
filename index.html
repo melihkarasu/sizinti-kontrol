@@ -64,16 +64,16 @@
                     type="password" 
                     id="input-password" 
                     placeholder="Şifrenizi yazın..." 
-                    oninput="analyzePasswordStrengthOnly()" 
-                    onkeydown="if(event.key==='Enter') runBreachCheck()" 
+                    data-vibe-oninput="analyzePasswordStrengthOnly" 
+                    data-vibe-onkeydown="enter|runBreachCheck" 
                     class="w-full pl-4 pr-20 py-3 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink placeholder-slate-500 focus:border-red-400 focus:outline-none font-mono">
-                  <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-xs text-mistral-slate hover:text-mistral-ink px-2 py-1 rounded bg-mistral-cream-light border border-mistral-hairline transition">
+                  <button type="button" data-vibe-onclick="togglePasswordVisibility" class="absolute right-3 top-3 text-xs text-mistral-slate hover:text-mistral-ink px-2 py-1 rounded bg-mistral-cream-light border border-mistral-hairline transition">
                     <span id="btn-toggle-eye">Göster</span>
                   </button>
                 </div>
                 <button 
                   type="button" 
-                  onclick="runBreachCheck()" 
+                  data-vibe-onclick="runBreachCheck" 
                   id="btn-breach-check" 
                   class="px-5 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm transition shadow-lg shadow-red-600/20 shrink-0 flex items-center justify-center gap-2 cursor-pointer">
                   <span id="btn-check-icon"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
@@ -84,9 +84,9 @@
               <!-- Hızlı Test Örnekleri -->
               <div class="flex flex-wrap items-center gap-2 pt-2.5 text-xs text-mistral-slate">
                 <span class="text-mistral-stone text-[11px]">Hızlı Örnekler:</span>
-                <button type="button" onclick="testSamplePassword('password123')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-mono text-[11px] transition">password123 (Sızdırılmış)</button>
-                <button type="button" onclick="testSamplePassword('123456789')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-mono text-[11px] transition">123456789 (Sızdırılmış)</button>
-                <button type="button" onclick="testSamplePassword('Tr$92#xLp@2026!K')" class="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-mono text-[11px] transition">Tr$92#xLp@... (Temiz)</button>
+                <button type="button" data-vibe-onclick="testSamplePassword|s:cGFzc3dvcmQxMjM=" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-mono text-[11px] transition">password123 (Sızdırılmış)</button>
+                <button type="button" data-vibe-onclick="testSamplePassword|s:MTIzNDU2Nzg5" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-mono text-[11px] transition">123456789 (Sızdırılmış)</button>
+                <button type="button" data-vibe-onclick="testSamplePassword|s:VHIkOTIjeExwQDIwMjYhSw==" class="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-mono text-[11px] transition">Tr$92#xLp@... (Temiz)</button>
               </div>
             </div>
 
@@ -166,7 +166,7 @@
               <span id="gen-password-display" class="font-mono text-sm font-bold text-emerald-700 font-bold select-all truncate">
                 Parola bekleniyor...
               </span>
-              <button onclick="copyGeneratedPassword()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-mistral-cream-light border border-mistral-hairline text-xs font-bold text-mistral-ink font-bold transition shrink-0 flex items-center gap-1">
+              <button data-vibe-onclick="copyGeneratedPassword" class="px-3 py-1.5 rounded-xl bg-white hover:bg-mistral-cream-light border border-mistral-hairline text-xs font-bold text-mistral-ink font-bold transition shrink-0 flex items-center gap-1">
                 <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span> Kopyala
               </button>
             </div>
@@ -178,29 +178,29 @@
                   <span>Uzunluk:</span>
                   <span id="label-gen-length" class="font-mono font-bold text-emerald-700">18 karakter</span>
                 </div>
-                <input type="range" id="gen-length" min="8" max="40" value="18" oninput="document.getElementById('label-gen-length').innerText=this.value+' karakter'; generateSecurePassword();" class="w-full accent-emerald-600 cursor-pointer">
+                <input type="range" id="gen-length" min="8" max="40" value="18" data-vibe-oninput="rangeLabel|s:bGFiZWwtZ2VuLWxlbmd0aA==|s:IGthcmFrdGVy|generateSecurePassword" class="w-full accent-emerald-600 cursor-pointer">
               </div>
 
               <div class="grid grid-cols-2 gap-2 text-xs text-mistral-slate">
                 <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-mistral-hairline">
-                  <input type="checkbox" id="chk-upper" checked onchange="generateSecurePassword()" class="rounded bg-white border-mistral-hairline text-emerald-500">
+                  <input type="checkbox" id="chk-upper" checked data-vibe-onchange="generateSecurePassword" class="rounded bg-white border-mistral-hairline text-emerald-500">
                   <span>Büyük Harf (A-Z)</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-mistral-hairline">
-                  <input type="checkbox" id="chk-lower" checked onchange="generateSecurePassword()" class="rounded bg-white border-mistral-hairline text-emerald-500">
+                  <input type="checkbox" id="chk-lower" checked data-vibe-onchange="generateSecurePassword" class="rounded bg-white border-mistral-hairline text-emerald-500">
                   <span>Küçük Harf (a-z)</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-mistral-hairline">
-                  <input type="checkbox" id="chk-numbers" checked onchange="generateSecurePassword()" class="rounded bg-white border-mistral-hairline text-emerald-500">
+                  <input type="checkbox" id="chk-numbers" checked data-vibe-onchange="generateSecurePassword" class="rounded bg-white border-mistral-hairline text-emerald-500">
                   <span>Rakamlar (0-9)</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer p-2 rounded-xl bg-white border border-mistral-hairline">
-                  <input type="checkbox" id="chk-symbols" checked onchange="generateSecurePassword()" class="rounded bg-white border-mistral-hairline text-emerald-500">
+                  <input type="checkbox" id="chk-symbols" checked data-vibe-onchange="generateSecurePassword" class="rounded bg-white border-mistral-hairline text-emerald-500">
                   <span>Semboller (!@#$)</span>
                 </label>
               </div>
 
-              <button onclick="generateSecurePassword()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow flex items-center justify-center gap-1.5">
+              <button data-vibe-onclick="generateSecurePassword" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow flex items-center justify-center gap-1.5">
                 <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span> Yeni Parola Üret
               </button>
             </div>
