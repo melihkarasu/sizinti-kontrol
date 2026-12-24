@@ -9,14 +9,15 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
 };
 
 
-// XSS Prevention: HTML escape utility
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+
+function isSizintiStandalone() {
+  if (typeof window !== 'undefined' && window.__VIBE_STANDALONE__ === true) return true;
+  if (typeof window !== 'undefined' && window.VibeRuntime && window.VibeRuntime.isStandalone === true) return true;
+  try {
+    const h = (window.location && window.location.hostname) || '';
+    const p = (window.location && window.location.protocol) || '';
+    return p === 'file:' || h.endsWith('.github.io');
+  } catch (_) { return false; }
 }
 
 const SVG_ICONS = {
@@ -183,11 +184,11 @@ let checkDebounceTimer = null;
           // Buton ve Kartı Yükleme Durumuna Al (DESIGN.md açık kehribar statü)
           btn.disabled = true;
           btn.classList.add('opacity-80', 'cursor-not-allowed');
-          btnIcon.innerHTML = SVG_ICONS.SPINNER;
+          window.vibeSetHTML(btnIcon, SVG_ICONS.SPINNER);
           btnText.innerText = '10+ Milyar Şifre Taranıyor...';
 
           card.className = 'p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-start gap-4 transition shadow-sm';
-          icon.innerHTML = SVG_ICONS.SHIELD_SCAN;
+          window.vibeSetHTML(icon, SVG_ICONS.SHIELD_SCAN);
           title.innerText = 'k-Anonymity Sızıntı Taraması Yürütülüyor...';
           title.className = 'font-bold text-sm text-amber-950';
           desc.innerText = 'HaveIBeenPwned API V3 protokolü gereğince şifreniz hiçbir yere iletilmeden tarayıcınızda taranıyor.';
@@ -208,20 +209,28 @@ let checkDebounceTimer = null;
             document.getElementById('hash-preview').innerText = `${prefix}...${suffix.substring(suffix.length - 6)}`;
             document.getElementById('prefix-preview').innerText = `${prefix} (Yalnızca bu 5 karakter sorgulanır)`;
 
-            // 2. Adım: HIBP Range API Sorgusu (Çift Kademeli Güvenli & Yedekli Bağlantı)
+            // 2. Adım: HIBP Range API Sorgusu (Standalone: doğrudan CORS, Monorepo: proxy + doğrudan yedek)
             let text = '';
-            try {
-              const res = await fetch(`/api/security/pwned-range?prefix=${prefix}`);
-              if (!res.ok) throw new Error('Proxy hatası: ' + res.status);
-              text = await res.text();
-            } catch(proxyErr) {
-              // Failover (Yedekli Hat): Sunucu proxy'si 502 veya timeout verirse doğrudan HIBP genel açık API'sini sorgula
-              console.warn('Dahili proxy yanıt vermedi, doğrudan HIBP k-Anonymity API sorgulanıyor...', proxyErr);
-              const directRes = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
+            if (isSizintiStandalone()) {
+              const directRes = await fetch(`https://api.pwnedpasswords.com/range/${encodeURIComponent(prefix)}`, {
                 headers: { 'Add-Padding': 'true' }
               });
               if (!directRes.ok) throw new Error('Sızıntı doğrulama servisine erişilemedi');
               text = await directRes.text();
+            } else {
+              try {
+                const res = await fetch(`/api/security/pwned-range?prefix=${encodeURIComponent(prefix)}`);
+                if (!res.ok) throw new Error('Proxy hatası: ' + res.status);
+                text = await res.text();
+              } catch(proxyErr) {
+                // Failover (Yedekli Hat): Sunucu proxy'si 502 veya timeout verirse doğrudan HIBP genel açık API'sini sorgula
+                console.warn('Dahili proxy yanıt vermedi, doğrudan HIBP k-Anonymity API sorgulanıyor...', proxyErr);
+                const directRes = await fetch(`https://api.pwnedpasswords.com/range/${encodeURIComponent(prefix)}`, {
+                  headers: { 'Add-Padding': 'true' }
+                });
+                if (!directRes.ok) throw new Error('Sızıntı doğrulama servisine erişilemedi');
+                text = await directRes.text();
+              }
             }
 
             // 3. Adım: Yerel Eşleştirme (Kalan 35 Karakter)
@@ -244,7 +253,7 @@ let checkDebounceTimer = null;
             renderBreachResult(matchCount);
           } catch(err) {
             card.className = 'p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 flex items-start gap-4 transition shadow-sm';
-            icon.innerHTML = SVG_ICONS.SHIELD_ERROR;
+            window.vibeSetHTML(icon, SVG_ICONS.SHIELD_ERROR);
             title.innerText = 'Tarama Sırasında Hata Oluştu';
             title.className = 'font-bold text-sm text-rose-950';
             desc.innerText = 'Sızıntı servisine erişilemedi: ' + err.message;
@@ -252,7 +261,7 @@ let checkDebounceTimer = null;
           } finally {
             btn.disabled = false;
             btn.classList.remove('opacity-80', 'cursor-not-allowed');
-            btnIcon.innerHTML = SVG_ICONS.SEARCH;
+            window.vibeSetHTML(btnIcon, SVG_ICONS.SEARCH);
             btnText.innerText = 'Sızıntıyı Kontrol Et';
           }
         }
@@ -307,8 +316,10 @@ let checkDebounceTimer = null;
             const prefix = hash.substring(0, 5);
             const suffix = hash.substring(5);
 
-            // Sunucu üzerinden güvenli proxy isteği (prefix doğrulamalı)
-            const res = await fetch(`/api/security/pwned-range?prefix=${prefix}`);
+            // Standalone: doğrudan HIBP CORS; Monorepo: proxy + doğrudan yedek
+            const res = isSizintiStandalone()
+              ? await fetch(`https://api.pwnedpasswords.com/range/${encodeURIComponent(prefix)}`, { headers: { 'Add-Padding': 'true' } })
+              : await fetch(`/api/security/pwned-range?prefix=${encodeURIComponent(prefix)}`);
             const text = await res.text();
 
             const lines = text.split('\n');
@@ -339,7 +350,7 @@ let checkDebounceTimer = null;
 
           if (count > 0) {
             card.className = 'p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 flex items-start gap-4 transition shadow-md';
-            icon.innerHTML = SVG_ICONS.SHIELD_DANGER;
+            window.vibeSetHTML(icon, SVG_ICONS.SHIELD_DANGER);
             title.innerText = 'TEHLİKE: Şifreniz Sızdırılmış!';
             title.className = 'font-black text-sm text-rose-950 flex items-center gap-1.5';
             desc.innerText = 'Bu şifre geçmişteki büyük şirket veri sızıntılarında hackerların eline geçmiştir. Saldırganlar bu şifreyi sözlük saldırılarında (credential stuffing) otomatik denerler.';
@@ -349,7 +360,7 @@ let checkDebounceTimer = null;
             stats.innerText = `Toplam İfşa Sayısı: ${count.toLocaleString('tr-TR')} kez`;
           } else {
             card.className = 'p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-start gap-4 transition shadow-md';
-            icon.innerHTML = SVG_ICONS.SHIELD_SAFE;
+            window.vibeSetHTML(icon, SVG_ICONS.SHIELD_SAFE);
             title.innerText = 'Harika! Sızıntılarda Bulunamadı';
             title.className = 'font-black text-sm text-emerald-950';
             desc.innerText = 'Bu şifre bilinen hiçbir veri sızıntısında yer almıyor. Güvenle kullanabilirsiniz.';
@@ -369,7 +380,7 @@ let checkDebounceTimer = null;
 
           const card = document.getElementById('breach-result-card');
           card.className = 'p-5 rounded-2xl bg-mistral-cream-light border border-mistral-beige-deep flex items-start gap-4 transition shadow-sm';
-          document.getElementById('breach-icon').innerHTML = SVG_ICONS.SHIELD_WAIT;
+          window.vibeSetHTML(document.getElementById('breach-icon'), SVG_ICONS.SHIELD_WAIT);
           document.getElementById('breach-title').innerText = 'Sızıntı Taraması Bekleniyor';
           document.getElementById('breach-title').className = 'font-bold text-sm text-mistral-ink';
           const desc = document.getElementById('breach-desc');
